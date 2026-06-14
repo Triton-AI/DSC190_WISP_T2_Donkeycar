@@ -1,16 +1,9 @@
-# Yellow 1/10 DonkeyCar — AKS Sensor Fusion Testbed
+# Yellow 1/10 DonkeyCar Deep Learning and Path Following + Sensor Fusion
+By Ethan Cota, Manjot Samra, Shekar Krishnamoorthy
 
-This is the repo for UCSD DSC 190 / ECE-MAE 148 Team 2 (AKS), Winter–Spring 2026. It covers everything you need to get the yellow car running — hardware wiring, software setup, both driving modes, and the Docker stack. If you're handing this off to the next team, start here.
+This is the repo for UCSD DSC 190 / ECE-MAE 148 Team 2 (AKS), Winter–Spring 2026. This covers several configurations for donkeycar including deep learning using the OakD sensor, and two pathfollowing modules, one default with the PointOneNav GPS and the other with sensor fusion betweent the OakD Wide Pro camera and a SkyTraq gps.
 
-The car runs two ways: a deep-learning CNN pilot trained on OAK-D camera data, and a GPS+IMU sensor-fusion path follower. The course's standard path following uses the Point One Nav with RTK corrections. Our main contribution this quarter is a low-cost alternative: a SkyTraq PX1172RH fused with the OAK-D's onboard BNO086 IMU, which gets path following working without the RTK relay. Both modes ship in this repo.
-
-## What we built
-
-The Autonomous Karting Series (AKS) uses full-scale electric go-karts. This 1/10-scale DonkeyCar is a testbed — we develop and validate autonomy software here before it moves to the kart. Deep learning and GPS path following are both first-class modes.
-
-The sensor fusion is worth understanding before you dig in. The SkyTraq gives NMEA fixes at ~10 Hz but has no IMU. The OAK-D Wide Pro has a BNO086 IMU on the board that runs at 50 Hz. Our custom part `GpsImuFusedOakd` runs a 5-state Kalman filter that reads the IMU out-of-band through depthai (not on the DonkeyCar part bus) and fuses it with the GPS fixes to produce a smooth origin-relative `pos/x, pos/y` in metres. The stock DonkeyCar path-follow chain consumes those values unchanged.
-
-One practical constraint: depthai allows only one host connection to the OAK-D at a time. If two parts both try to open the device, you get an `X_LINK_ERROR`. The fusion part owns the device. See [Tips and Future Work](docs/08-tips-and-future-work.md) for the full story.
+The car runs two ways: a deep-learning CNN pilot trained on OAK-D camera data, and a GPS+IMU sensor-fusion path following module. The course's standard path following uses the Point One Nav with RTK corrections. Our main contribution this quarter is a low-cost alternative: a SkyTraq PX1172RH fused with the OAK-D's onboard BNO086 IMU, which gets path following working without the RTK relay. Both modes ship in this repo.
 
 ## Hardware
 
