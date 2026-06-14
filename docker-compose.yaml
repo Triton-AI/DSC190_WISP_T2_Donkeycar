@@ -1,0 +1,135 @@
+# ============================================================================
+# WI26 DonkeyCar — Docker Compose
+#
+# Usage:
+#   docker compose --profile dl        up           # deep-learning CNN
+#   docker compose --profile fused     up           # path-follow + GPS+IMU fusion
+#   docker compose --profile stock     up           # path-follow stock NMEA
+#   docker compose --profile dl-fused  up           # CNN + fusion telemetry
+#   docker compose --profile dev       run --rm dev # interactive shell
+#
+# The SkyTraq PX1172RH outputs NMEA directly on /dev/donkey-gps; no separate
+# RTCM injector service is needed.
+# ============================================================================
+
+x-base-service: &base
+  image: wi26-donkeycar:latest
+  build:
+    context: .
+    target: runtime
+    platforms: [linux/arm64]
+  env_file: .env
+  network_mode: host
+  restart: "no"
+
+
+services:
+
+  # --------------------------------------------------------------------------
+  # car-deeplearning — camera + CNN pilot. No GPS, no IMU fusion.
+  # --------------------------------------------------------------------------
+  car-deeplearning:
+    <<: *base
+    container_name: wi26-car-deeplearning
+    profiles: ["dl", "deeplearning"]
+    command: ["deeplearning", "drive"]
+    devices:
+      - /dev/bus/usb:/dev/bus/usb            # OAK-D (needs whole bus for hot-reset)
+      - /dev/donkey-vesc:/dev/ttyACM0        # VESC
+      - /dev/input/js0:/dev/input/js0        # F710 joystick
+    device_cgroup_rules:
+      - 'c 189:* rmw'                        # USB major; allows re-enumeration
+    group_add: [dialout, input, video, plugdev]
+    volumes:
+      - ./src/configurations/deeplearning/data:/opt/car/deeplearning/data
+      - ./src/configurations/deeplearning/models:/opt/car/deeplearning/models:ro
+
+  # --------------------------------------------------------------------------
+  # car-pathfollowing — stock NMEA path-follow baseline. No camera, no IMU.
+  # --------------------------------------------------------------------------
+  car-pathfollowing:
+    <<: *base
+    container_name: wi26-car-pathfollowing
+    profiles: ["stock", "pathfollowing"]
+    command: ["pathfollowing", "drive"]
+    devices:
+      - /dev/donkey-gps:/dev/ttyUSB0
+      - /dev/donkey-vesc:/dev/ttyACM0
+      - /dev/input/js0:/dev/input/js0
+    group_add: [dialout, input]
+    volumes:
+      - ./src/configurations/pathfollowing/data:/opt/car/pathfollowing/data
+
+  # --------------------------------------------------------------------------
+  # car-pathfollowing-fused — OAK-D BNO086 IMU + Point One GPS Kalman fusion.
+  # This is the team's differentiating mode.
+  # --------------------------------------------------------------------------
+  car-pathfollowing-fused:
+    <<: *base
+    container_name: wi26-car-pathfollowing-fused
+    profiles: ["fused", "pathfollowing-fused"]
+    command: ["pathfollowing_fused", "drive"]
+    devices:
+      - /dev/bus/usb:/dev/bus/usb            # OAK-D for the BNO086 IMU
+      - /dev/donkey-gps:/dev/ttyUSB0
+      - /dev/donkey-vesc:/dev/ttyACM0
+      - /dev/input/js0:/dev/input/js0
+    device_cgroup_rules:
+      - 'c 189:* rmw'
+    group_add: [dialout, input, video, plugdev]
+    volumes:
+      - ./src/configurations/pathfollowing_fused/data:/opt/car/pathfollowing_fused/data
+
+  # --------------------------------------------------------------------------
+  # car-deeplearning-fused — CNN drives the car + GPS/IMU fusion publishes
+  # pos/x, pos/y telemetry for offline analytics. 4th experimental mode.
+  # --------------------------------------------------------------------------
+  car-deeplearning-fused:
+    <<: *base
+    container_name: wi26-car-deeplearning-fused
+    profiles: ["dl-fused", "deeplearning-fused"]
+    command: ["deeplearning_fused", "drive"]
+    devices:
+      - /dev/bus/usb:/dev/bus/usb
+      - /dev/donkey-gps:/dev/ttyUSB0
+      - /dev/donkey-vesc:/dev/ttyACM0
+      - /dev/input/js0:/dev/input/js0
+    device_cgroup_rules:
+      - 'c 189:* rmw'
+    group_add: [dialout, input, video, plugdev]
+    volumes:
+      - ./src/configurations/deeplearning_fused/data:/opt/car/deeplearning_fused/data
+      - ./src/configurations/deeplearning_fused/models:/opt/car/deeplearning_fused/models:ro
+
+  # --------------------------------------------------------------------------
+  # dev — interactive shell with bind-mounted source for iteration. Use
+  # `docker compose --profile dev run --rm dev` to get a bash inside the image.
+  # --------------------------------------------------------------------------
+  dev:
+    <<: *base
+    image: wi26-donkeycar:dev
+    build:
+      context: .
+      target: dev
+      platforms: [linux/arm64]
+    container_name: wi26-dev
+    profiles: ["dev"]
+    command: ["bash"]
+    stdin_open: true
+    tty: true
+    devices:
+      - /dev/bus/usb:/dev/bus/usb
+      - /dev/donkey-gps:/dev/ttyUSB0
+      - /dev/donkey-vesc:/dev/ttyACM0
+      - /dev/input/js0:/dev/input/js0
+    device_cgroup_rules:
+      - 'c 189:* rmw'
+    group_add: [dialout, input, video, plugdev]
+    volumes:
+      # Bind-mount source so edits on the host show up immediately in the container.
+      - ./src/configurations/deeplearning:/opt/car/deeplearning
+      - ./src/configurations/deeplearning_fused:/opt/car/deeplearning_fused
+      - ./src/configurations/pathfollowing:/opt/car/pathfollowing
+      - ./src/configurations/pathfollowing_fused:/opt/car/pathfollowing_fused
+      - ./src/tools:/opt/tools
+      - ./src/parts:/opt/parts:ro

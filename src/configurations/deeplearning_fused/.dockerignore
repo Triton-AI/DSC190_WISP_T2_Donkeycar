@@ -1,0 +1,4 @@
+# The build context is sent to the Docker daemon. We only need requirements.txt
+# in the image (everything else is bind-mounted), so keep the context tiny.
+*
+!requirements.txt

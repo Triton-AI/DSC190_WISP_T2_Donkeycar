@@ -1,0 +1,5 @@
+# /etc/udev/rules.d/80-movidius.rules
+# Intel Movidius / Luxonis OAK (MyriadX) — allow non-root access.
+# Mirrors the upstream rule at
+# https://raw.githubusercontent.com/luxonis/depthai-python/main/resources/udev/80-movidius.rules
+SUBSYSTEM=="usb", ATTR{idVendor}=="03e7", MODE:="0666"

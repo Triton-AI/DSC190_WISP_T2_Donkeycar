@@ -1,0 +1,70 @@
+# ============================================================================
+# .dockerignore — keep the build context small. Docker does NOT read
+# .gitignore, so we duplicate the heavy entries here.
+# ============================================================================
+
+# Secrets — must never end up in an image layer
+.env
+.env.local
+*.key
+*.pem
+
+# Training artifacts (~1 GB across all modes)
+**/data/
+**/tub_*/
+**/catalog_*
+**/*.catalog
+**/*.catalog_manifest
+**/manifest.json
+**/models/
+*.h5
+*.onnx
+*.tflite
+*.savedmodel
+*.pkl
+*.pth
+
+# Lap recordings (race history, gitignored data — also not needed in image)
+src/pathfollowing_lap_data/
+
+# quectel is no longer vendored locally — the Dockerfile clones UCSD's
+# repo from GitHub at build time. Kept as defensive exclusion if a local
+# clone ever shows up again.
+src/quectel/
+
+# w7test (legacy code, not shipped in image)
+src/w7test/
+
+# Logs
+**/logs/
+
+# Backup files from earlier patching sessions
+**/manage.py.bak
+**/manage.py.*.bak
+**/*.legacy
+
+# Python cruft
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.mypy_cache/
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+.git/
+.gitignore
+
+# Documentation that doesn't need to be in the image
+*.md
+docs/
+
+# This file itself + the Compose/Docker files (Dockerfile is read by daemon
+# but doesn't need to be copied into the image)
+.dockerignore
+Dockerfile
+docker-compose.yaml
+docker-compose.yml
+setup-host.sh

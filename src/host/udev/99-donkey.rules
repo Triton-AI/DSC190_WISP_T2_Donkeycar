@@ -1,0 +1,18 @@
+# /etc/udev/rules.d/99-donkey.rules
+# Persistent /dev/ symlinks for the WI26 DonkeyCar hardware stack.
+# Installed by setup-host.sh. Do NOT edit on the Pi; edit this file and re-run
+# the installer.
+
+# ---- SkyTraq PX1172RH GNSS receiver (Silicon Labs CP2102 single UART)
+# NMEA output read by manage.py.
+SUBSYSTEM=="tty", ATTRS{idVendor}=="10c4", ATTRS{idProduct}=="ea60", SYMLINK+="donkey-gps"
+
+# ---- VESC motor controller (STMicroelectronics ChibiOS CDC-ACM)
+SUBSYSTEM=="tty", ATTRS{idVendor}=="0483", ATTRS{idProduct}=="5740", \
+                  SYMLINK+="donkey-vesc"
+
+# ---- OAK-D depthai camera (Intel Movidius MyriadX)
+# Note: 80-movidius.rules from luxonis covers the USB-perm side; we add a
+# convenience symlink too in case future udev rules want to identify the device.
+SUBSYSTEM=="usb", ATTRS{idVendor}=="03e7", ATTRS{idProduct}=="2485", \
+                  MODE:="0666", SYMLINK+="donkey-oakd"

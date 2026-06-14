@@ -1,0 +1,73 @@
+# ---- Secrets (NEVER commit) -------------------------------------------------
+.env
+.env.local
+*.key
+*.pem
+
+# ---- Training artifacts -----------------------------------------------------
+# Tubs, catalogs, recorded frames — bulky and regenerable.
+# Folder structure is preserved via .gitkeep files; the data inside is ignored.
+**/data/*
+!**/data/.gitkeep
+**/tub_*/
+**/archive/
+**/catalog_*
+**/*.catalog
+**/*.catalog_manifest
+**/manifest.json
+# Recorded camera frames — bulky and regenerable; never needed in the repo.
+*.jpg
+*.jpeg
+*.png
+
+# Trained models — ship via GitHub Releases or external storage.
+**/models/*
+!**/models/.gitkeep
+*.h5
+*.onnx
+*.tflite
+*.savedmodel
+*.pkl
+*.pth
+
+# Recorded laps in pathfollowing_lap_data — folder structure committed, data ignored
+pathfollowing_lap_data/*/images/
+pathfollowing_lap_data/**/catalog_*
+pathfollowing_lap_data/**/*.catalog
+pathfollowing_lap_data/**/*.catalog_manifest
+pathfollowing_lap_data/**/manifest.json
+
+# ---- DonkeyCar runtime artifacts --------------------------------------------
+**/logs/*
+!**/logs/.gitkeep
+**/myconfig.local.py
+**/manage.py.bak
+**/manage.py.*.bak
+*.legacy
+
+# ---- Python -----------------------------------------------------------------
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+
+# ---- Media bloat ------------------------------------------------------------
+*.mp4
+*.h265
+*.h264
+output_video.*
+
+# ---- Editor / OS junk -------------------------------------------------------
+.vscode/
+.idea/
+.DS_Store
+*.swp
+*~
+
+# ---- Docker -----------------------------------------------------------------
+# Container build caches if developers run podman/docker locally
+.docker-build/
+*.tar
